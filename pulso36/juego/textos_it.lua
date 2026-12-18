@@ -148,7 +148,8 @@ local tabla = {
     ["Cierra Pulso 36 y vuelve a abrir EmulationStation"] = "Chiude Pulso 36 e riapre EmulationStation",
     ["Apaga y vuelve a encender"] = "Spegne e riaccende", ["Apaga ahora"] = "Spegne adesso",
     -- procesos
-    ["procesos"] = "processi", ["LOS QUE MÁS CONSUMEN AHORA"] = "QUELLI CHE CONSUMANO DI PIÙ ORA",
+    ["Orden"] = "Ordina", ["nombre"] = "nome",
+    ["procesos"] = "processi",
     ["Es parte del sistema: no se cierra desde aquí."] = "Fa parte del sistema: non si chiude da qui.",
     ["A para cerrarlo si se quedó trabado."] = "A per chiuderlo se si è bloccato.", ["%s programas"] = "%s programmi",
     ["Es parte del sistema: mejor no cerrarlo."] = "Fa parte del sistema: meglio non chiuderlo.", ["¿Cerrar %s?"] = "Chiudere %s?",

@@ -1,6 +1,6 @@
 # Pulso 36
 
-> **This is a fork of [D4rk3r-03/pulso36](https://github.com/D4rk3r-03/pulso36)**, all credit for the app goes to its author. The only change is an **Italian translation** (`pulso36/juego/textos_it.lua`, loaded only when the language is Italian). The license (MIT) and the copyright are unchanged.
+> **This is a fork of [D4rk3r-03/pulso36](https://github.com/D4rk3r-03/pulso36)**, all credit for the app goes to its author. The changes are an **Italian translation** (`pulso36/juego/textos_it.lua`, loaded only when the language is Italian) and a few improvements to the **Processes** screen: the X button changes the sort order (name, CPU, memory) and the list scrolls through every program, not just the first 12. The license (MIT) and the copyright are unchanged.
 
 [![check](https://github.com/D4rk3r-03/pulso36/actions/workflows/check.yml/badge.svg)](https://github.com/D4rk3r-03/pulso36/actions/workflows/check.yml) · **[Español](README.es.md)**
 
