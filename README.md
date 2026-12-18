@@ -1,12 +1,14 @@
 # Pulso 36
 
+> **This is a fork of [D4rk3r-03/pulso36](https://github.com/D4rk3r-03/pulso36)**, all credit for the app goes to its author. The only change is an **Italian translation** (`pulso36/juego/textos_it.lua`, loaded only when the language is Italian). The license (MIT) and the copyright are unchanged.
+
 [![check](https://github.com/D4rk3r-03/pulso36/actions/workflows/check.yml/badge.svg)](https://github.com/D4rk3r-03/pulso36/actions/workflows/check.yml) · **[Español](README.es.md)**
 
 A pixel-art system monitor for handhelds running **ArkOS** or **dArkOS** on the **RK3326** chip (R36S, RG36H, RG351
 and similar). It shows battery, CPU, memory, storage, network and running programs live, and offers a few quick
 settings without leaving to the menu.
 
-The app is in English or Spanish: it follows the menu language (see "Settings" to set it).
+The app is in English, Spanish or Italian (Italian only in this fork): it follows the menu language (see "Settings" to set it).
 
 <p align="center">
   <img src="docs/en-tablero.png" width="75%" alt="Dashboard (cloud theme)">
