@@ -21,6 +21,22 @@ function M.elegir(ajuste)
             i = cual(t:match('name="Language"%s+value="([^"]*)"'))
         end
     end
+    if not i then
+        -- ZyperOS: la lengua de MENU > Language es la primera línea del archivo «language» de los datos de usuario
+        local ud = os.getenv("USERDATA_PATH")
+        local rutas = {}
+        if ud and ud ~= "" then rutas[1] = ud .. "/language" end
+        local ls = io.popen('ls /mnt/SDCARD/.userdata/*/language 2>/dev/null')
+        if ls then for l in ls:lines() do rutas[#rutas + 1] = l end ls:close() end
+        for _, r in ipairs(rutas) do
+            local f = io.open(r, "r")
+            if f then
+                local l = f:read("*l"); f:close()
+                i = cual(l)
+                break
+            end
+        end
+    end
     for _, v in ipairs({"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"}) do i = i or cual(os.getenv(v)) end
     M.idioma = i or "en"
     M.cache = {}
