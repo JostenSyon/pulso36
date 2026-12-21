@@ -2,7 +2,7 @@
 # Hook de arranque común para ZyperOS (sin systemd, sin sitio de escritura en la raíz): UNA línea en launch.sh que
 # ejecuta, en segundo plano y con límite de tiempo, cada $USERDATA_PATH/boot.d/*.sh. Lo comparten Pulso 36 y quien
 # quiera (si ya está la línea, solo se añade el propio script). Nunca restaura launch.sh desde una copia: añade o
-# quita SOLO su línea, comprueba que sea exactamente la esperada y que lo único que cambia en el archivo sea esa línea.
+# quita SOLO su línea (y antes de escribir guarda una copia de launch.sh en backup-launch/, que nunca se borra ni se usa sola), comprueba que sea exactamente la esperada y que lo único que cambia en el archivo sea esa línea.
 #   boot-hook.sh status | add <nombre> <script> | remove <nombre> | ensure
 # ensure = volver a poner la línea si falta (una actualización de ZyperOS reescribe launch.sh) y hay scripts en boot.d.
 # Si algo no cuadra, no cambia nada, lo dice y sale con 2.
@@ -12,7 +12,7 @@ if [ -z "$USERDATA_PATH" ]; then   # cada consola tiene su carpeta (device.sh la
   for d in /mnt/SDCARD/.userdata/*/; do [ -f "${d}boot.env" ] && { USERDATA_PATH=${d%/}; break; }; done
 fi
 BD=$USERDATA_PATH/boot.d
-BK=$USERDATA_PATH/boot-hook-backup
+BK=$USERDATA_PATH/backup-launch   # la misma carpeta y los mismos nombres que la Toolbox (patch_launcher.py, safety_copy)
 MARK='# zyperos boot.d'
 LINE='[ -d "$USERDATA_PATH/boot.d" ] && for f in "$USERDATA_PATH"/boot.d/*.sh; do [ -f "$f" ] && { timeout 10 sh "$f" > /dev/null 2>&1 & }; done || :   # zyperos boot.d'
 ANCLA=device_card
@@ -22,6 +22,18 @@ fallo() { echo "boot-hook: $1 (launch.sh no se toca)" >&2; rm -f "$T"; exit 2; }
 cuenta() { grep -cF -- "$MARK" "$LAUNCH"; }
 exactas() { grep -cxF -- "$LINE" "$LAUNCH"; }
 hay_scripts() { n=0; for f in "$BD"/*.sh; do [ -f "$f" ] && n=$((n + 1)); done; [ "$n" -gt 0 ]; }
+
+# copia de seguridad ANTES de cada escritura: launch.sh.orig-first (la primera vez, como estaba al origen) y
+# launch.sh.<fecha>-<hash12> si el contenido es nuevo; se guardan las últimas 5. Nunca se restaura sola.
+copia() {
+  mkdir -p "$BK" || return 1
+  [ -e "$BK/launch.sh.orig-first" ] || cp -p "$LAUNCH" "$BK/launch.sh.orig-first" || return 1
+  h=$(sha256sum "$LAUNCH" | cut -c1-12)
+  set -- "$BK"/launch.sh.*-"$h"
+  [ -e "$1" ] || cp -p "$LAUNCH" "$BK/launch.sh.$(date +%Y%m%d-%H%M%S)-$h" || return 1
+  n=0; for f in $(ls -r "$BK"/launch.sh.2* 2> /dev/null); do n=$((n + 1)); [ "$n" -gt 5 ] && rm -f "$f"; done
+  return 0
+}
 
 # $1 = poner | quitar: archivo nuevo, sh -n, y solo diferencia esa línea; después rename
 cambiar() {
@@ -48,9 +60,7 @@ cambiar() {
     [ $(grep -cvxF -- "$LINE" "$LAUNCH") = $(( $(wc -l < "$T") )) ] || fallo "la diferencia no es solo la línea quitada"
   fi
   chmod --reference="$LAUNCH" "$T" 2> /dev/null || chmod "$(stat -c %a "$LAUNCH" 2> /dev/null || echo 755)" "$T"
-  if [ "$1" = poner ] && [ ! -e "$BK/launch.sh.orig" ]; then   # copia solo para comparar, la primera vez
-    mkdir -p "$BK" && cp -p "$LAUNCH" "$BK/launch.sh.orig"
-  fi
+  copia || fallo "no pude guardar la copia de seguridad"
   mv "$T" "$LAUNCH" || fallo "no pude cambiar el archivo"
   echo "hook: $1"
 }
@@ -71,9 +81,7 @@ case "$1" in
     rm -f "$BD/$2.sh"
     if ! hay_scripts && [ "$(cuenta)" != 0 ]; then   # nadie más lo usa: se quita la línea
       cambiar quitar || exit 2
-      rm -f "$BK/launch.sh.orig"; rmdir "$BK" 2> /dev/null; rmdir "$BD" 2> /dev/null
-      # la copia .btorig de la Toolbox, si ya no queda su línea de Bluetooth, tampoco sirve
-      grep -qF 'bluetooth/boot.sh' "$LAUNCH" || rm -f "$LAUNCH.btorig"
+      rmdir "$BD" 2> /dev/null   # las copias de backup-launch/ y los .orig/.btorig no se tocan
     fi
     echo "script $2 quitado" ;;
   ensure)
