@@ -124,6 +124,7 @@ M.en = {
     ["¿Instalar el registro de batería?"] = "Install the battery log?",
     ["Anota cada minuto el voltaje, el consumo y qué juego está abierto, en %s. Funciona también con Pulso 36 cerrado. Se quita con X."] =
         "Every minute it writes down the voltage, the draw and which game is open, in %s. It also works with Pulso 36 closed. Remove it with X.",
+    ["No apagues la consola mientras escribe."] = "Do not turn the console off while it is writing.",
     ["¿Desinstalar el registro?"] = "Uninstall the log?",
     ["Se borra su servicio. Lo ya anotado se queda en %s."] = "Its service is removed. What was logged stays in %s.",
     ["¿Apagar el registro de batería?"] = "Turn the battery log off?",

@@ -1353,6 +1353,7 @@ function E.bateria.boton(b)
     local Bt = E.bateria
     local function orden(o)
         Bt.trabajando = true
+        if o:match("^instalar") or o:match("^desinstalar") then avisar(T"No apagues la consola mientras escribe.", C.alerta, 30) end   -- toca launch.sh en ZyperOS
         correr(ACCIONES .. " registro " .. o, function(cod, l)
             Bt.trabajando = false
             preguntarAyudante()

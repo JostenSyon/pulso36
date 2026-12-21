@@ -77,6 +77,7 @@ local tabla = {
     ["¿Instalar el registro de batería?"] = "Installare il registro batteria?",
     ["Anota cada minuto el voltaje, el consumo y qué juego está abierto, en %s. Funciona también con Pulso 36 cerrado. Se quita con X."] =
         "Ogni minuto annota la tensione, il consumo e quale gioco è aperto, in %s. Funziona anche con Pulso 36 chiuso. Si rimuove con X.",
+    ["No apagues la consola mientras escribe."] = "Non spegnere la console mentre scrive.",
     ["¿Desinstalar el registro?"] = "Disinstallare il registro?",
     ["Se borra su servicio. Lo ya anotado se queda en %s."] = "Il suo servizio viene rimosso. Quello già annotato resta in %s.",
     ["¿Apagar el registro de batería?"] = "Spegnere il registro batteria?",
