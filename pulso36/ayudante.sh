@@ -37,11 +37,14 @@ if [ -n "$W" ]; then
 fi
 ip route 2> /dev/null | awk '/^default/{print "ROUTER="$3; exit}'
 # encendidos: un solo systemctl para todos (una línea por unidad, en orden)
+UD=${PULSO_UD:-/mnt/SDCARD/.userdata/r36s/pulso36}
+SD=0; command -v systemctl > /dev/null 2>&1 || SD=1   # sin systemd (ZyperOS): el registro lo lleva pulso36-registro-sd
 { read -r ssh; read -r smb; read -r reg; read -r regv; read -r vig; } < <(systemctl is-active ssh smbd pulso36-registro bateria-registro pulso36-apagar-al-cargar 2> /dev/null)
 pgrep -x filebrowser > /dev/null && f=1 || f=0
 echo "SERVICIOS=$([ "$ssh" = active ] && echo 1 || echo 0)$([ "$smb" = active ] && echo 1 || echo 0)$f"
 systemctl is-enabled ssh 2> /dev/null | grep -qx enabled && echo "SSH_ARRANQUE=1" || echo "SSH_ARRANQUE=0"
-{ [ "$reg" = active ] || [ "$regv" = active ]; } && echo "REGISTRO=1" || echo "REGISTRO=0"
+if [ "$SD" = 1 ]; then sh "$UD/pulso36-registro-sd" status 2> /dev/null && echo "REGISTRO=1" || echo "REGISTRO=0"
+else { [ "$reg" = active ] || [ "$regv" = active ]; } && echo "REGISTRO=1" || echo "REGISTRO=0"; fi
 [ "$vig" = active ] && echo "VIGILA=1" || echo "VIGILA=0"
 [ "$1" = rapido ] && exit 0
 
@@ -79,7 +82,10 @@ elif grep -q '^/dev/zram' /proc/swaps 2> /dev/null \
 elif [ -d /sys/block/zram0 ] || [ -n "$(find /lib/modules/"$(uname -r)" -name 'zram.ko*' 2> /dev/null | head -1)" ]; then echo "ZRAM=no"
 else echo "ZRAM=nada"; fi
 # registro de batería: pulso36 (con su carpeta) · otro (un servicio anterior) · no
-if existe pulso36-registro; then
+if [ "$SD" = 1 ] && [ -x "$UD/pulso36-registro-sd" ]; then
+  echo "REGISTRO_SERVICIO=pulso36"
+  d=$(sed -n 's/^DIR=//p' "$UD/registro.conf" 2> /dev/null | tail -1); [ -n "$d" ] && echo "REGISTRO_DIR=$d"
+elif existe pulso36-registro; then
   echo "REGISTRO_SERVICIO=pulso36"
   d=$(sed -n 's/^DIR=//p' /etc/default/pulso36-registro 2> /dev/null | tail -1); [ -n "$d" ] && echo "REGISTRO_DIR=$d"
 elif existe bateria-registro; then echo "REGISTRO_SERVICIO=otro"

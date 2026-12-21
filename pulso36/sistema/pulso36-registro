@@ -8,12 +8,15 @@
 # Desde 2026-11-24 también: temperatura y MHz del procesador, MHz de la GPU, memoria disponible; y en
 # <DIR>/eventos.log, al arrancar, si la vez anterior la consola se apagó sin apagado limpio (cuelgue o corte).
 DIR=/roms/ports/pulso36/conf/registro
-[ -r /etc/default/pulso36-registro ] && DIR=$(sed -n 's/^DIR=//p' /etc/default/pulso36-registro | tail -1)
+CONF_REG=${PULSO_REGISTRO_CONF:-/etc/default/pulso36-registro}   # en ZyperOS (sin systemd) lo da pulso36-registro-sd
+[ -r "$CONF_REG" ] && DIR=$(sed -n 's/^DIR=//p' "$CONF_REG" | tail -1)
 mkdir -p "$DIR"
 B=""
 for p in /sys/class/power_supply/*; do [ "$(cat "$p/type" 2> /dev/null)" = Battery ] && { B=$p; break; }; done
 [ -n "$B" ] || { echo "pulso36-registro: no hay batería" >&2; exit 1; }
 leer() { cat "$1" 2> /dev/null; }
+# el primer archivo que exista (ZyperOS solo trae voltage_avg y current_avg, sin _now); 0 si ninguno
+leer_uno() { local f; for f in "$@"; do [ -r "$f" ] && { cat "$f" 2> /dev/null; return; }; done; echo 0; }
 # el porcentaje del kernel sale del uevent: «capacity» puede estar reemplazado (bateria36)
 capacidad() { local x; x=$(sed -n 's/^POWER_SUPPLY_CAPACITY=//p' "$B/uevent" 2> /dev/null); echo "${x:-$(leer "$B/capacity")}"; }
 cargador() { for p in /sys/class/power_supply/*; do [ "$(leer "$p/type")" != Battery ] && [ "$(leer "$p/online")" = 1 ] && { echo 1; return; }; done; echo 0; }
@@ -113,8 +116,8 @@ while true; do
   if [ -s "$F" ]; then   # archivo de antes de las columnas nuevas (van siempre al final): se completa la cabecera
     [ "$(head -1 "$F")" = "$CABECERA" ] || sed -i "1s/.*/$CABECERA/" "$F"
   else echo "$CABECERA" > "$F"; fi
-  v=$(( $(leer $B/voltage_now || echo 0) / 1000 ))
-  c=$(( $(leer $B/current_now || echo 0) / 1000 ))
+  v=$(( $(leer_uno $B/voltage_now $B/voltage_avg) / 1000 ))
+  c=$(( $(leer_uno $B/current_now $B/current_avg) / 1000 ))
   brillo=$(cat /sys/class/backlight/*/brightness 2> /dev/null | head -1)
   cpu=$(cut -d' ' -f1 /proc/loadavg)
   zr=$(awk '$1=="/dev/zram0"{printf "%d", $4/1024}' /proc/swaps)

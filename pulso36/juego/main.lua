@@ -134,7 +134,7 @@ local SENSORES = {"/proc/stat", "/proc/meminfo", "/proc/swaps", "/proc/uptime",
     "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor", "/sys/class/devfreq/dmc/cur_freq",
     "/sys/block/zram0/mm_stat", "/sys/block/zram0/disksize"}
 for _, r in ipairs({GPU and (GPU .. "cur_freq"), BAT and (BAT .. "capacity"), BAT and (BAT .. "voltage_now"),
-    BAT and (BAT .. "current_now"), BAT and (BAT .. "status"), LUZ and (LUZ .. "brightness"),
+    BAT and (BAT .. "current_now"), BAT and (BAT .. "voltage_avg"), BAT and (BAT .. "current_avg"), BAT and (BAT .. "status"), LUZ and (LUZ .. "brightness"),
     LUZ and (LUZ .. "max_brightness")}) do SENSORES[#SENSORES + 1] = r end
 for _, r in ipairs(CARGADORES) do SENSORES[#SENSORES + 1] = r end
 for i = 0, 3 do
@@ -256,11 +256,13 @@ local function leerSensores()
     D.dmc = (num("/sys/class/devfreq/dmc/cur_freq") or 0) / 1e6
     -- batería
     local B = BAT or "/sin-bateria/"
-    D.hayBateria = BAT ~= nil and num(B .. "voltage_now") ~= nil
+    -- ZyperOS (kernel 7) solo trae voltage_avg y current_avg, sin _now
+    local vN, cN = num(B .. "voltage_now") or num(B .. "voltage_avg"), num(B .. "current_now") or num(B .. "current_avg")
+    D.hayBateria = BAT ~= nil and vN ~= nil
     D.pctMedidor = num(B .. "capacity") or 0
     D.pct = D.pct or D.pctMedidor          -- el propio lo pone actualizarBateria()
-    D.mv = (num(B .. "voltage_now") or 0) / 1000
-    D.ma = (num(B .. "current_now") or 0) / 1000
+    D.mv = (vN or 0) / 1000
+    D.ma = (cN or 0) / 1000
     D.estado = texto(B .. "status") or "?"
     D.cargador = false
     for _, r in ipairs(CARGADORES) do if num(r) == 1 then D.cargador = true end end

@@ -1,0 +1,26 @@
+#!/bin/sh
+# Pulso 36 · registro de batería en sistemas SIN systemd (ZyperOS: raíz de solo lectura, init de BusyBox).
+# Todo vive en la SD: UD=/mnt/SDCARD/.userdata/r36s/pulso36
+#   pulso36-registro   copia del registrador (la misma que usa systemd en dArkOS)
+#   registro.conf      DIR=<carpeta de los CSV>
+#   registro.on        existe = encendido (se arranca solo)
+#   registro.pid       pid del registrador (en /tmp, se pierde al apagar)
+# Uso: pulso36-registro-sd start | stop | status | boot
+#   boot = arrancar si registro.on existe (lo llama Pulso 36 al abrirse y, si está, el arranque de la Toolbox)
+UD=${PULSO_UD:-/mnt/SDCARD/.userdata/r36s/pulso36}
+PID=/tmp/pulso36-registro.pid
+corre() { p=$(cat "$PID" 2> /dev/null); [ -n "$p" ] && grep -q pulso36-registro "/proc/$p/cmdline" 2> /dev/null; }
+case "$1" in
+  start)
+    corre && exit 0
+    [ -x "$UD/pulso36-registro" ] || exit 3
+    PULSO_REGISTRO_CONF="$UD/registro.conf" setsid "$UD/pulso36-registro" > /dev/null 2>&1 < /dev/null &
+    echo $! > "$PID"
+    sleep 1; corre ;;
+  stop)
+    corre && kill "$(cat "$PID")" 2> /dev/null
+    rm -f "$PID"; exit 0 ;;
+  status) corre ;;
+  boot) [ -e "$UD/registro.on" ] && exec sh "$0" start; exit 0 ;;
+  *) exit 2 ;;
+esac

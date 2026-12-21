@@ -42,6 +42,9 @@ export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 export PULSO_SOLO_TECLADO=1
 export PULSO_PANTALLA_COMPLETA=1    # fill any screen size (e.g. 1024x768 on the R36H Pro Max)
 
+# Without systemd (ZyperOS) the battery log is started from here (and by the Toolbox boot hook, if present)
+[ -x "$CONF/../sistema/pulso36-registro-sd" ] && [ -d /mnt/SDCARD/.userdata/r36s/pulso36 ] && sh /mnt/SDCARD/.userdata/r36s/pulso36/pulso36-registro-sd boot > /dev/null 2>&1
+
 source "$LOVE_TXT"
 $GPTOKEYB "$LOVE_GPTK" -c "$GAMEDIR/juego/controles.gptk" &
 pm_platform_helper "$LOVE_BINARY"

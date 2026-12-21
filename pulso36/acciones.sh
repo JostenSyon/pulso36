@@ -19,6 +19,9 @@ priv() {
   else echo "Esta consola no deja cambiar el sistema (falta sudo sin contraseña)"; exit 77; fi
 }
 existe() { systemctl cat "$1" > /dev/null 2>&1; }
+# Sin systemd (ZyperOS: raíz de solo lectura, init de BusyBox): el registro vive en la SD, ver sistema/pulso36-registro-sd
+UD=${PULSO_UD:-/mnt/SDCARD/.userdata/r36s/pulso36}
+sin_systemd() { ! command -v systemctl > /dev/null 2>&1 && [ -d /mnt/SDCARD/.userdata ]; }
 # la primera interfaz inalámbrica (iw no está en todos los sistemas)
 wifi_if() { for n in /sys/class/net/*/wireless; do [ -e "$n" ] && { basename "$(dirname "$n")"; return; }; done; }
 cargador() {
@@ -75,6 +78,28 @@ case "$1" in
 
   registro) # una línea por minuto en el CSV del registro, también al arrancar (pulso36-registro.service)
     U=pulso36-registro
+    if sin_systemd; then   # ZyperOS: todo en la SD, sin root de escritura ni systemctl
+      CTL="$UD/pulso36-registro-sd"
+      case "$2" in
+        instalar)
+          dir="${3%/}"; [ -n "$dir" ] || { echo "Falta la carpeta del registro"; exit 2; }
+          mkdir -p "$dir" "$UD" || exit 1
+          install -m 755 "$SIS/pulso36-registro" "$UD/pulso36-registro" && install -m 755 "$SIS/pulso36-registro-sd" "$CTL" || exit 1
+          printf 'DIR=%s\n' "$dir" > "$UD/registro.conf" || exit 1
+          : > "$UD/registro.on"
+          sh "$CTL" start && echo "Registro de batería instalado y encendido (arranca al abrir Pulso 36)" || { echo "El registro no arrancó"; exit 1; } ;;
+        desinstalar)
+          [ -x "$CTL" ] || { echo "El registro de Pulso 36 no está instalado"; exit 3; }
+          sh "$CTL" stop; rm -f "$UD/pulso36-registro" "$CTL" "$UD/registro.conf" "$UD/registro.on"
+          echo "Registro desinstalado (lo ya anotado se queda)" ;;
+        on)  [ -x "$CTL" ] || { echo "El registro de Pulso 36 no está instalado"; exit 3; }
+             : > "$UD/registro.on"; sh "$CTL" start && echo "Registro de batería encendido" ;;
+        off) [ -x "$CTL" ] || { echo "El registro de Pulso 36 no está instalado"; exit 3; }
+             rm -f "$UD/registro.on"; sh "$CTL" stop; echo "Registro de batería apagado" ;;
+        *) exit 2 ;;
+      esac
+      exit $?
+    fi
     case "$2" in
       instalar)
         dir="${3%/}"; [ -n "$dir" ] || { echo "Falta la carpeta del registro"; exit 2; }
