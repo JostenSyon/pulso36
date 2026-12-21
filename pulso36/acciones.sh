@@ -20,7 +20,12 @@ priv() {
 }
 existe() { systemctl cat "$1" > /dev/null 2>&1; }
 # Sin systemd (ZyperOS: raíz de solo lectura, init de BusyBox): el registro vive en la SD, ver sistema/pulso36-registro-sd
-UD=${PULSO_UD:-/mnt/SDCARD/.userdata/r36s/pulso36}
+if [ -z "$USERDATA_PATH" ]; then   # cada consola tiene su carpeta (device.sh la exporta); sin variable, la que tenga boot.env
+  USERDATA_PATH=/mnt/SDCARD/.userdata/r36s
+  for d in /mnt/SDCARD/.userdata/*/; do [ -f "${d}boot.env" ] && { USERDATA_PATH=${d%/}; break; }; done
+fi
+UD=${PULSO_UD:-$USERDATA_PATH/pulso36}
+HOOK="$USERDATA_PATH/boot-hook.sh"
 sin_systemd() { ! command -v systemctl > /dev/null 2>&1 && [ -d /mnt/SDCARD/.userdata ]; }
 # la primera interfaz inalámbrica (iw no está en todos los sistemas)
 wifi_if() { for n in /sys/class/net/*/wireless; do [ -e "$n" ] && { basename "$(dirname "$n")"; return; }; done; }
@@ -87,10 +92,17 @@ case "$1" in
           install -m 755 "$SIS/pulso36-registro" "$UD/pulso36-registro" && install -m 755 "$SIS/pulso36-registro-sd" "$CTL" || exit 1
           printf 'DIR=%s\n' "$dir" > "$UD/registro.conf" || exit 1
           : > "$UD/registro.on"
-          sh "$CTL" start && echo "Registro de batería instalado y encendido (arranca al abrir Pulso 36)" || { echo "El registro no arrancó"; exit 1; } ;;
+          # arranque con la consola: un script en boot.d y, si falta, la línea común en launch.sh (boot-hook.sh, siempre quirúrgico)
+          { printf '#!/bin/sh\n# Pulso 36: registro de batería\n'; printf 'D=${USERDATA_PATH:-%s}\n' "$USERDATA_PATH"; printf '[ -f "$D/pulso36/pulso36-registro-sd" ] && sh "$D/pulso36/pulso36-registro-sd" boot\n'; } > "$UD/boot-d.sh"
+          install -m 755 "$SIS/boot-hook.sh" "$HOOK" && USERDATA_PATH="$USERDATA_PATH" sh "$HOOK" add pulso36 "$UD/boot-d.sh" > /dev/null; hk=$?; rm -f "$UD/boot-d.sh"
+          sh "$CTL" start || { echo "El registro no arrancó"; exit 1; }
+          if [ "$hk" = 0 ]; then echo "Registro de batería instalado y encendido (arranca con la consola)"
+          else echo "Registro instalado y encendido (no pude poner el arranque con la consola: arranca al abrir Pulso 36)"; fi ;;
         desinstalar)
           [ -x "$CTL" ] || { echo "El registro de Pulso 36 no está instalado"; exit 3; }
-          sh "$CTL" stop; rm -f "$UD/pulso36-registro" "$CTL" "$UD/registro.conf" "$UD/registro.on"
+          sh "$CTL" stop
+          [ -f "$HOOK" ] && USERDATA_PATH="$USERDATA_PATH" sh "$HOOK" remove pulso36 > /dev/null
+          rm -f "$UD/pulso36-registro" "$CTL" "$UD/registro.conf" "$UD/registro.on"
           echo "Registro desinstalado (lo ya anotado se queda)" ;;
         on)  [ -x "$CTL" ] || { echo "El registro de Pulso 36 no está instalado"; exit 3; }
              : > "$UD/registro.on"; sh "$CTL" start && echo "Registro de batería encendido" ;;

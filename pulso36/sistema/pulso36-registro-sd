@@ -1,15 +1,21 @@
 #!/bin/sh
 # Pulso 36 · registro de batería en sistemas SIN systemd (ZyperOS: raíz de solo lectura, init de BusyBox).
-# Todo vive en la SD: UD=/mnt/SDCARD/.userdata/r36s/pulso36
+# Todo vive en la SD: UD=$USERDATA_PATH/pulso36 (la carpeta de la consola, p. ej. /mnt/SDCARD/.userdata/r36s/pulso36)
 #   pulso36-registro   copia del registrador (la misma que usa systemd en dArkOS)
 #   registro.conf      DIR=<carpeta de los CSV>
 #   registro.on        existe = encendido (se arranca solo)
 #   registro.pid       pid del registrador (en /tmp, se pierde al apagar)
 # Uso: pulso36-registro-sd start | stop | status | boot
-#   boot = arrancar si registro.on existe (lo llama Pulso 36 al abrirse y, si está, el arranque de la Toolbox)
-UD=${PULSO_UD:-/mnt/SDCARD/.userdata/r36s/pulso36}
+#   boot = arrancar si registro.on existe (lo llama boot.d/pulso36.sh al arrancar la consola, y Pulso 36 al abrirse)
+if [ -z "$USERDATA_PATH" ]; then   # cada consola tiene su carpeta (device.sh la exporta); sin variable, la que tenga boot.env
+  USERDATA_PATH=/mnt/SDCARD/.userdata/r36s
+  for d in /mnt/SDCARD/.userdata/*/; do [ -f "${d}boot.env" ] && { USERDATA_PATH=${d%/}; break; }; done
+fi
+UD=${PULSO_UD:-$USERDATA_PATH/pulso36}
 PID=/tmp/pulso36-registro.pid
-corre() { p=$(cat "$PID" 2> /dev/null); [ -n "$p" ] && grep -q pulso36-registro "/proc/$p/cmdline" 2> /dev/null; }
+# los registradores que corren (se busca por la línea de comando, no solo por el pid guardado: así nunca quedan dos)
+pids() { for d in /proc/[0-9]*; do { tr '\0' ' ' < "$d/cmdline"; } 2> /dev/null | grep -q '^/bin/bash [^ ]*/pulso36-registro $' && echo "${d#/proc/}"; done; }
+corre() { [ -n "$(pids)" ]; }
 case "$1" in
   start)
     corre && exit 0
@@ -18,7 +24,7 @@ case "$1" in
     echo $! > "$PID"
     sleep 1; corre ;;
   stop)
-    corre && kill "$(cat "$PID")" 2> /dev/null
+    for p in $(pids); do kill "$p" 2> /dev/null; done
     rm -f "$PID"; exit 0 ;;
   status) corre ;;
   boot) [ -e "$UD/registro.on" ] && exec sh "$0" start; exit 0 ;;

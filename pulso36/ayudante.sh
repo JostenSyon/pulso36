@@ -37,7 +37,11 @@ if [ -n "$W" ]; then
 fi
 ip route 2> /dev/null | awk '/^default/{print "ROUTER="$3; exit}'
 # encendidos: un solo systemctl para todos (una línea por unidad, en orden)
-UD=${PULSO_UD:-/mnt/SDCARD/.userdata/r36s/pulso36}
+if [ -z "$USERDATA_PATH" ]; then   # cada consola tiene su carpeta (device.sh la exporta); sin variable, la que tenga boot.env
+  USERDATA_PATH=/mnt/SDCARD/.userdata/r36s
+  for d in /mnt/SDCARD/.userdata/*/; do [ -f "${d}boot.env" ] && { USERDATA_PATH=${d%/}; break; }; done
+fi
+UD=${PULSO_UD:-$USERDATA_PATH/pulso36}
 SD=0; command -v systemctl > /dev/null 2>&1 || SD=1   # sin systemd (ZyperOS): el registro lo lleva pulso36-registro-sd
 { read -r ssh; read -r smb; read -r reg; read -r regv; read -r vig; } < <(systemctl is-active ssh smbd pulso36-registro bateria-registro pulso36-apagar-al-cargar 2> /dev/null)
 pgrep -x filebrowser > /dev/null && f=1 || f=0
@@ -84,6 +88,7 @@ else echo "ZRAM=nada"; fi
 # registro de batería: pulso36 (con su carpeta) · otro (un servicio anterior) · no
 if [ "$SD" = 1 ] && [ -x "$UD/pulso36-registro-sd" ]; then
   echo "REGISTRO_SERVICIO=pulso36"
+  [ -f "$USERDATA_PATH/boot.d/pulso36.sh" ] && sh "$USERDATA_PATH/boot-hook.sh" status 2> /dev/null | grep -qx hook=yes && echo "REGISTRO_ARRANQUE=1" || echo "REGISTRO_ARRANQUE=0"
   d=$(sed -n 's/^DIR=//p' "$UD/registro.conf" 2> /dev/null | tail -1); [ -n "$d" ] && echo "REGISTRO_DIR=$d"
 elif existe pulso36-registro; then
   echo "REGISTRO_SERVICIO=pulso36"
