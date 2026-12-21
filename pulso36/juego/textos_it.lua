@@ -211,7 +211,7 @@ local tabla = {
     ["Registro instalado y encendido (no pude poner el arranque con la consola: arranca al abrir Pulso 36)"] = "Registro installato e acceso (non sono riuscito a farlo partire con la console: parte quando apri Pulso 36)",
     ["El registro no arrancó"] = "Il registro non è partito",
     ["El registro de Pulso 36 no está instalado"] = "Il registro di Pulso 36 non è installato",
-    ["Registro desinstalado (lo ya anotado se queda)"] = "Registro disinstallato (quello già annotato resta)",
+    ["Registro desinstalado"] = "Registro disinstallato",
     ["Registro de batería encendido"] = "Registro batteria acceso", ["Registro de batería apagado"] = "Registro batteria spento",
     ["Este sistema no tiene SSH"] = "Questo sistema non ha SSH", ["No hay red: conéctate primero al Wifi"] = "Nessuna rete: collegati prima al Wi-Fi",
     ["SSH encendido (se apaga al reiniciar)"] = "SSH acceso (si spegne al riavvio)", ["Servicios remotos apagados"] = "Servizi remoti spenti",

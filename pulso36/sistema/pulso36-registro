@@ -7,6 +7,7 @@
 # el programa que más procesador gastó.
 # Desde 2026-11-24 también: temperatura y MHz del procesador, MHz de la GPU, memoria disponible; y en
 # <DIR>/eventos.log, al arrancar, si la vez anterior la consola se apagó sin apagado limpio (cuelgue o corte).
+VERSION=1   # la copia que lleva cada app (Pulso 36, Toolbox): se instala solo si es más nueva que la que ya hay; subirla con cada cambio
 DIR=/roms/ports/pulso36/conf/registro
 CONF_REG=${PULSO_REGISTRO_CONF:-/etc/default/pulso36-registro}   # en ZyperOS (sin systemd) lo da pulso36-registro-sd
 [ -r "$CONF_REG" ] && DIR=$(sed -n 's/^DIR=//p' "$CONF_REG" | tail -1)

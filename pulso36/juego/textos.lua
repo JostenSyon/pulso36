@@ -257,7 +257,7 @@ M.en = {
     ["Registro instalado y encendido (no pude poner el arranque con la consola: arranca al abrir Pulso 36)"] = "Log installed and on (could not set it to start with the console: it starts when Pulso 36 opens)",
     ["El registro no arrancó"] = "The log did not start",
     ["El registro de Pulso 36 no está instalado"] = "Pulso 36's log is not installed",
-    ["Registro desinstalado (lo ya anotado se queda)"] = "Log uninstalled (what was logged stays)",
+    ["Registro desinstalado"] = "Log uninstalled",
     ["Registro de batería encendido"] = "Battery log on", ["Registro de batería apagado"] = "Battery log off",
     ["Este sistema no tiene SSH"] = "This system has no SSH", ["No hay red: conéctate primero al Wifi"] = "No network: connect to Wi-Fi first",
     ["SSH encendido (se apaga al reiniciar)"] = "SSH on (turns off on reboot)", ["Servicios remotos apagados"] = "Remote services off",

@@ -89,8 +89,15 @@ case "$1" in
         instalar)
           dir="${3%/}"; [ -n "$dir" ] || { echo "Falta la carpeta del registro"; exit 2; }
           mkdir -p "$dir" "$UD" || exit 1
-          install -m 755 "$SIS/pulso36-registro" "$UD/pulso36-registro" && install -m 755 "$SIS/pulso36-registro-sd" "$CTL" || exit 1
-          printf 'DIR=%s\n' "$dir" > "$UD/registro.conf" || exit 1
+          # servicio compartido con la Toolbox (una sola copia en la consola): la de aquí se instala solo si no hay ninguna o es más nueva (VERSION=), nunca se baja de versión
+          for f in pulso36-registro pulso36-registro-sd; do
+            vn=$(sed -n 's/^VERSION=\([0-9]*\).*/\1/p' "$SIS/$f" | head -1); vo=$(sed -n 's/^VERSION=\([0-9]*\).*/\1/p' "$UD/$f" 2> /dev/null | head -1)
+            if [ ! -f "$UD/$f" ] || [ "${vn:-0}" -gt "${vo:-0}" ]; then
+              [ "$f" = pulso36-registro ] && sh "$CTL" stop 2> /dev/null   # el registro que corre es de la copia vieja: se para y se vuelve a arrancar abajo
+              install -m 755 "$SIS/$f" "$UD/$f.new" && mv "$UD/$f.new" "$UD/$f" || exit 1
+            fi
+          done
+          [ -f "$UD/registro.conf" ] || printf 'DIR=%s\n' "$dir" > "$UD/registro.conf" || exit 1   # si ya hay registro (de la Toolbox), se queda su carpeta
           : > "$UD/registro.on"
           # arranque con la consola: un script en boot.d y, si falta, la línea común en launch.sh (boot-hook.sh, siempre quirúrgico)
           { printf '#!/bin/sh\n# Pulso 36: registro de batería\n'; printf 'D=${USERDATA_PATH:-%s}\n' "$USERDATA_PATH"; printf '[ -f "$D/pulso36/pulso36-registro-sd" ] && sh "$D/pulso36/pulso36-registro-sd" boot\n'; } > "$UD/boot-d.sh"
@@ -100,10 +107,11 @@ case "$1" in
           else echo "Registro instalado y encendido (no pude poner el arranque con la consola: arranca al abrir Pulso 36)"; fi ;;
         desinstalar)
           [ -x "$CTL" ] || { echo "El registro de Pulso 36 no está instalado"; exit 3; }
+          # quien lo apaga, lo apaga del todo (también para la Toolbox); los CSV nunca se borran
           sh "$CTL" stop
           [ -f "$HOOK" ] && USERDATA_PATH="$USERDATA_PATH" sh "$HOOK" remove pulso36 > /dev/null
-          rm -f "$UD/pulso36-registro" "$CTL" "$UD/registro.conf" "$UD/registro.on"
-          echo "Registro desinstalado (lo ya anotado se queda)" ;;
+          rm -f "$UD/pulso36-registro" "$CTL" "$UD/registro.conf" "$UD/registro.on" "$UD/registro.users"/* 2> /dev/null; rmdir "$UD/registro.users" 2> /dev/null
+          echo "Registro desinstalado" ;;
         on)  [ -x "$CTL" ] || { echo "El registro de Pulso 36 no está instalado"; exit 3; }
              : > "$UD/registro.on"; sh "$CTL" start && echo "Registro de batería encendido" ;;
         off) [ -x "$CTL" ] || { echo "El registro de Pulso 36 no está instalado"; exit 3; }
@@ -126,7 +134,7 @@ case "$1" in
         priv systemctl disable --now $U > /dev/null 2>&1
         priv rm -f /etc/systemd/system/pulso36-registro.service /usr/local/bin/pulso36-registro /etc/default/pulso36-registro
         priv systemctl daemon-reload
-        echo "Registro desinstalado (lo ya anotado se queda)" ;;
+        echo "Registro desinstalado" ;;
       on)  existe $U || { echo "El registro de Pulso 36 no está instalado"; exit 3; }
            priv systemctl enable --now $U > /dev/null 2>&1 && echo "Registro de batería encendido" ;;
       off) existe $U || { echo "El registro de Pulso 36 no está instalado"; exit 3; }
