@@ -269,6 +269,8 @@ local function leerSensores()
     -- el RK817 sigue diciendo «Full» después de desenchufar hasta que su % baja de 100 (2026-11-24: 4005 mV y
     -- −551 mA marcando Full): sin cargador es una descarga
     if D.estado == "Full" and not D.cargador then D.estado = "Discharging" end
+    -- ZyperOS (kernel 7): el driver del RK817 deja «Not charging» aunque cargue; la corriente (positiva = entra) dice la verdad
+    if D.estado == "Not charging" and D.cargador and D.ma > 100 then D.estado = "Charging" end
     empujar(hist.volt, D.mv, 180)
     -- memoria y ZRam
     local mem = leer("/proc/meminfo") or ""
